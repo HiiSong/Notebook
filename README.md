@@ -1,136 +1,138 @@
-# 笔记本
+# Notebook
 
-一个简单的个人笔记本网页应用，用来写日记、心得、规划和技术博客。内容按"模块 → 文件夹 → 笔记"组织，每个文件夹和笔记都可以单独设置谁能看到。
+English | [简体中文](README.zh-CN.md)
 
-## 功能
+A simple personal notebook web app for journals, reflections, plans and tech blog posts. Content is organized as modules, folders and notes, and you can decide who sees each folder and each note.
 
-- **模块化**：默认有日记、心得、规划、技术博客四个模块，也可以新建模块。模块下可以无限层级地建文件夹和笔记，拖拽可以移动。
-- **Markdown 编辑**：左边写、右边实时预览，输入后自动保存。在日记模块里新建笔记时，默认用当天日期做标题。
-- **可见度**：
-  - **私密**：只有登录后的你能看到。
-  - **仅链接**：不出现在公开页上，拿到分享链接的人才能看。分享文件夹时，里面继承下来的内容也能通过同一个链接浏览。
-  - **公开**：所有人可见，会显示在公开页上。
-  - **继承**：文件夹和笔记的默认值，沿用上一级的设置。模块不能选继承。
-- **公开页**：访客按模块浏览公开内容。私密文件夹里单独设为公开的笔记会显示在所属模块下，但不会暴露那个私密文件夹。
+## Features
 
-## 技术栈
+- **Modules**: Four modules come by default: Journal (日记), Reflections (心得), Plans (规划) and Tech Blog (技术博客). You can add more. Each module holds folders and notes nested to any depth, and you can drag items to move them.
+- **Markdown editing**: Write on the left with a live preview on the right; changes are saved automatically. New notes in the Journal module are titled with today's date.
+- **Visibility**:
+  - **Private**: Only you can see it, after logging in.
+  - **Link only**: Hidden from the public pages; anyone with the share link can view it. Sharing a folder also shares the items inside it that inherit its setting.
+  - **Public**: Visible to everyone and listed on the public pages.
+  - **Inherit**: The default for folders and notes; uses the parent's setting. Modules can't inherit.
+- **Public pages**: Visitors browse public content by module. A public note inside a private folder appears under its module without revealing the private folder.
 
-- 前端：React 19、Vite、TypeScript、React Router，编辑器用 `@uiw/react-md-editor`
-- 后端：FastAPI、SQLModel
-- 数据库：SQLite，单个文件
+## Tech stack
 
-## 快速开始
+- Frontend: React 19, Vite, TypeScript, React Router, with `@uiw/react-md-editor` as the editor
+- Backend: FastAPI, SQLModel
+- Database: SQLite, a single file
 
-### 环境要求
+## Getting started
 
-- Python 3.10 及以上
-- Node.js 20.19 或 22.12 及以上（Vite 8 的要求）
+### Requirements
 
-如果项目里有 `.tools/node/`，`dev.sh` 会自动使用里面的便携版 Node 22，系统里装的 Node 版本就不影响了。
+- Python 3.10 or later
+- Node.js 20.19+ or 22.12+ (required by Vite 8)
 
-### 第一次安装
+If the project contains `.tools/node/`, `dev.sh` uses that portable Node 22 automatically, so your system Node version doesn't matter.
+
+### First-time setup
 
 ```bash
-# 后端
+# Backend
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# 前端
+# Frontend
 cd ../frontend
 npm install
 ```
 
-### 启动
+### Run
 
 ```bash
 ./dev.sh
 ```
 
-这会同时启动后端（http://127.0.0.1:8000）和前端（http://localhost:5173）。按 `Ctrl+C` 两个都会停掉。
+This starts the backend (http://127.0.0.1:8000) and the frontend (http://localhost:5173). Press `Ctrl+C` to stop both.
 
-| 地址 | 说明 |
+| URL | Description |
 | --- | --- |
-| http://localhost:5173 | 公开页，访客看到的内容 |
-| http://localhost:5173/admin | 管理后台，也可以点公开页左下角的"管理"进入 |
-| http://localhost:5173/s/<token> | 仅链接内容的分享地址，在后台复制 |
+| http://localhost:5173 | Public pages, what visitors see |
+| http://localhost:5173/admin | Admin area; you can also click "管理" (Manage) at the bottom left of the public pages |
+| http://localhost:5173/s/<token> | Share link for link-only content; copy it from the admin area |
 
-后台默认密码是 `admin`，正式使用前请换成自己的密码（见下面的配置）。
+The default admin password is `admin`. Change it before real use (see Configuration below).
 
-## 配置
+## Configuration
 
-两个设置都通过环境变量传入：
+Both settings are read from environment variables:
 
-| 环境变量 | 默认值 | 说明 |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `NOTEBOOK_PASSWORD` | `admin` | 后台登录密码 |
-| `NOTEBOOK_SECRET` | 自动生成并保存在 `backend/data/.secret` | 登录 cookie 的签名密钥，修改后已登录的会话都会失效 |
+| `NOTEBOOK_PASSWORD` | `admin` | Admin login password |
+| `NOTEBOOK_SECRET` | Generated and stored in `backend/data/.secret` | Key used to sign the login cookie; changing it logs out existing sessions |
 
-例如：
+For example:
 
 ```bash
-NOTEBOOK_PASSWORD=你的密码 ./dev.sh
+NOTEBOOK_PASSWORD=your-password ./dev.sh
 ```
 
-## 数据与备份
+## Data and backups
 
-所有笔记都保存在 `backend/data/notebook.db`。第一次启动时会自动建库，并创建四个默认模块和一篇示例笔记。
+All notes are stored in `backend/data/notebook.db`. On first start, the database is created with the four default modules and a sample note.
 
-备份时复制整个 `backend/data/` 目录即可。删掉 `notebook.db` 再重启，就会恢复成初始状态。
+To back up, copy the whole `backend/data/` directory. To reset to the initial state, delete `notebook.db` and restart.
 
-## 项目结构
+## Project structure
 
 ```
 notebook/
-├── dev.sh                      # 一键启动前后端
+├── dev.sh                      # Starts backend and frontend together
 ├── backend/
 │   ├── requirements.txt
-│   ├── data/                   # SQLite 数据库和签名密钥（不进 git）
+│   ├── data/                   # SQLite database and signing key (not in git)
 │   └── app/
-│       ├── main.py             # FastAPI 入口、CORS、初始数据
-│       ├── db.py               # 数据库连接
-│       ├── models.py           # Node 模型（模块、文件夹、笔记共用）
-│       ├── schemas.py          # 请求和响应结构
-│       ├── auth.py             # 单用户密码登录，签名 cookie
-│       ├── visibility.py       # 所有可见度规则都在这里
+│       ├── main.py             # FastAPI entry, CORS, seed data
+│       ├── db.py               # Database connection
+│       ├── models.py           # Node model (shared by modules, folders, notes)
+│       ├── schemas.py          # Request and response shapes
+│       ├── auth.py             # Single-user password login, signed cookie
+│       ├── visibility.py       # All visibility rules live here
 │       └── routers/
-│           ├── auth.py         # /api/auth/*：登录、退出、登录状态
-│           ├── admin.py        # /api/admin/*，需要登录
-│           └── public.py       # /api/public/* 和 /api/share/*
+│           ├── auth.py         # /api/auth/*: login, logout, login status
+│           ├── admin.py        # /api/admin/*, login required
+│           └── public.py       # /api/public/* and /api/share/*
 └── frontend/
-    ├── vite.config.ts          # 开发时把 /api 代理到后端
+    ├── vite.config.ts          # Proxies /api to the backend in development
     └── src/
-        ├── App.tsx             # 路由
-        ├── api.ts              # 接口封装
-        ├── tree.ts             # 目录树相关的工具函数
-        ├── components/         # 目录树、Markdown 渲染、可见度选择器等
+        ├── App.tsx             # Routes
+        ├── api.ts              # API client
+        ├── tree.ts             # Tree helpers
+        ├── components/         # Tree, Markdown renderer, visibility picker, etc.
         └── pages/
-            ├── Reader.tsx      # 公开页和分享页共用的只读视图
-            └── admin/          # 登录页、后台布局、编辑页
+            ├── Reader.tsx      # Read-only view shared by public and share pages
+            └── admin/          # Login, admin layout, editor
 ```
 
-## 接口
+## API
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/api/auth/me` | 当前是否已登录 |
-| `POST` | `/api/auth/login` | 登录 |
-| `POST` | `/api/auth/logout` | 退出 |
-| `GET` | `/api/admin/tree` | 完整目录树 |
-| `GET` | `/api/admin/nodes/{id}` | 单个节点详情 |
-| `POST` | `/api/admin/nodes` | 新建模块、文件夹或笔记 |
-| `PATCH` | `/api/admin/nodes/{id}` | 修改标题、内容、可见度或父节点 |
-| `DELETE` | `/api/admin/nodes/{id}` | 删除节点及其所有子项 |
-| `POST` | `/api/admin/nodes/{id}/share/reset` | 重置分享链接 |
-| `GET` | `/api/public/tree` | 访客可见的目录树 |
-| `GET` | `/api/public/nodes/{id}` | 访客查看单个节点 |
-| `GET` | `/api/share/{token}` | 通过分享链接获取目录树 |
-| `GET` | `/api/share/{token}/nodes/{id}` | 通过分享链接查看单个节点 |
+| `GET` | `/api/auth/me` | Whether you're logged in |
+| `POST` | `/api/auth/login` | Log in |
+| `POST` | `/api/auth/logout` | Log out |
+| `GET` | `/api/admin/tree` | Full tree |
+| `GET` | `/api/admin/nodes/{id}` | Single node details |
+| `POST` | `/api/admin/nodes` | Create a module, folder or note |
+| `PATCH` | `/api/admin/nodes/{id}` | Update title, content, visibility or parent |
+| `DELETE` | `/api/admin/nodes/{id}` | Delete a node and everything under it |
+| `POST` | `/api/admin/nodes/{id}/share/reset` | Reset the share link |
+| `GET` | `/api/public/tree` | Tree visible to visitors |
+| `GET` | `/api/public/nodes/{id}` | A single node, as a visitor |
+| `GET` | `/api/share/{token}` | Tree reachable through a share link |
+| `GET` | `/api/share/{token}/nodes/{id}` | A single node, through a share link |
 
-`/api/admin/*` 都需要登录。
+All `/api/admin/*` endpoints require login.
 
-## 集成到个人主页
+## Embedding in a personal site
 
-公开部分是独立的：`pages/Reader.tsx` 加上 `/api/public/*` 接口。集成时可以只把这部分搬进主页，后台继续单独运行。
+The public part is self-contained: `pages/Reader.tsx` plus the `/api/public/*` endpoints. You can move just that part into your personal site and keep running the admin area separately.
 
-如果主页的域名或端口和 `localhost:5173` 不同，需要在 `backend/app/main.py` 的 CORS 配置里加上新的地址。
+If your site runs on a different domain or port than `localhost:5173`, add it to the CORS settings in `backend/app/main.py`.
