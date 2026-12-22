@@ -7,11 +7,12 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const json = body !== undefined && !(body instanceof FormData)
   const res = await fetch(`/api${path}`, {
     method,
     credentials: 'include',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: json ? { 'Content-Type': 'application/json' } : undefined,
+    body: json ? JSON.stringify(body) : (body as FormData | undefined),
   })
   if (!res.ok) {
     let message = '请求失败'
@@ -45,6 +46,11 @@ export const api = {
   updateNode: (id: number, data: NodePatch) => request<AdminNode>('PATCH', `/admin/nodes/${id}`, data),
   deleteNode: (id: number) => request<void>('DELETE', `/admin/nodes/${id}`),
   resetShare: (id: number) => request<AdminNode>('POST', `/admin/nodes/${id}/share/reset`),
+  transcribe: (audio: Blob, filename: string) => {
+    const form = new FormData()
+    form.append('file', audio, filename)
+    return request<{ text: string }>('POST', '/admin/transcribe', form)
+  },
 
   publicTree: () => request<TreeItem[]>('GET', '/public/tree'),
   publicNode: (id: number) => request<PublicNode>('GET', `/public/nodes/${id}`),

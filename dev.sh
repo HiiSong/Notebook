@@ -7,7 +7,6 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 if [ -x "$ROOT/.tools/node/bin/node" ]; then
   export PATH="$ROOT/.tools/node/bin:$PATH"
 fi
-
 (cd "$ROOT/backend" && .venv/bin/uvicorn app.main:app --reload --port 8000) &
 BACKEND_PID=$!
 trap 'kill $BACKEND_PID 2>/dev/null' EXIT

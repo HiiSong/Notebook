@@ -8,6 +8,8 @@
 
 - **模块化**：默认有日记、心得、规划、技术博客四个模块，也可以新建模块。模块下可以无限层级地建文件夹和笔记，拖拽可以移动。
 - **Markdown 编辑**：左边写、右边实时预览，输入后自动保存。在日记模块里新建笔记时，默认用当天日期做标题。
+- **思维导图**：在笔记里用 ```` ```markmap ```` 代码块写一段 Markdown 大纲（标题或列表），预览和公开页里这一段会显示成思维导图，其余内容照常显示。点工具栏最右边的导图按钮可以一键插入模板；先选中一段大纲再点，会直接把它转成导图。
+- **语音输入**：点写作区右下角的麦克风开始录音，点 ✓ 完成、点 ✕ 取消。完成后录音会通过 OpenAI 转成文字，插入到光标位置（没点过正文时，作为新段落加到末尾）。需要配置 `OPENAI_API_KEY`。
 - **可见度**：
   - **私密**：只有登录后的你能看到。
   - **仅链接**：不出现在公开页上，拿到分享链接的人才能看。分享文件夹时，里面继承下来的内容也能通过同一个链接浏览。
@@ -20,6 +22,7 @@
 - 前端：React 19、Vite、TypeScript、React Router，编辑器用 `@uiw/react-md-editor`
 - 后端：FastAPI、SQLModel
 - 数据库：SQLite，单个文件
+- 语音转写：OpenAI 转写接口，默认模型 `gpt-transcribe`
 
 ## 快速开始
 
@@ -61,14 +64,23 @@ npm install
 
 ## 配置
 
-两个设置都通过环境变量传入：
+所有设置都通过环境变量传入：
 
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `NOTEBOOK_PASSWORD` | `admin` | 后台登录密码 |
 | `NOTEBOOK_SECRET` | 自动生成并保存在 `backend/data/.secret` | 登录 cookie 的签名密钥，修改后已登录的会话都会失效 |
+| `OPENAI_API_KEY` | 无 | 语音输入需要。不配置时其他功能照常使用，点语音输入会提示未配置 |
+| `NOTEBOOK_TRANSCRIBE_MODEL` | `gpt-transcribe` | 语音转写用的 OpenAI 模型 |
 
-例如：
+推荐的做法是把它们写进 `backend/.env`，后端启动时会自动读取（用 `python-dotenv`，所以不管是用 `./dev.sh` 还是直接运行 `uvicorn` 都有效）。这个文件已经加进 `.gitignore`，不会被提交：
+
+```bash
+cp backend/.env.example backend/.env
+# 然后编辑 backend/.env，填上 OPENAI_API_KEY
+```
+
+修改 `backend/.env` 后，需要重启 `./dev.sh` 才会生效。临时设置也可以直接写在命令前面，命令行里设置的值优先于 `backend/.env`：
 
 ```bash
 NOTEBOOK_PASSWORD=你的密码 ./dev.sh
@@ -87,6 +99,7 @@ notebook/
 ├── dev.sh                      # 一键启动前后端
 ├── backend/
 │   ├── requirements.txt
+│   ├── .env.example            # 本地配置模板，复制成 .env 使用（.env 不进 git）
 │   ├── data/                   # SQLite 数据库和签名密钥（不进 git）
 │   └── app/
 │       ├── main.py             # FastAPI 入口、CORS、初始数据
@@ -98,6 +111,7 @@ notebook/
 │       └── routers/
 │           ├── auth.py         # /api/auth/*：登录、退出、登录状态
 │           ├── admin.py        # /api/admin/*，需要登录
+│           ├── transcribe.py   # /api/admin/transcribe：语音转文字
 │           └── public.py       # /api/public/* 和 /api/share/*
 └── frontend/
     ├── vite.config.ts          # 开发时把 /api 代理到后端
@@ -105,7 +119,7 @@ notebook/
         ├── App.tsx             # 路由
         ├── api.ts              # 接口封装
         ├── tree.ts             # 目录树相关的工具函数
-        ├── components/         # 目录树、Markdown 渲染、可见度选择器等
+        ├── components/         # 目录树、Markdown 渲染、可见度选择器、语音输入按钮等
         └── pages/
             ├── Reader.tsx      # 公开页和分享页共用的只读视图
             └── admin/          # 登录页、后台布局、编辑页
@@ -124,6 +138,7 @@ notebook/
 | `PATCH` | `/api/admin/nodes/{id}` | 修改标题、内容、可见度或父节点 |
 | `DELETE` | `/api/admin/nodes/{id}` | 删除节点及其所有子项 |
 | `POST` | `/api/admin/nodes/{id}/share/reset` | 重置分享链接 |
+| `POST` | `/api/admin/transcribe` | 上传录音（表单字段 `file`），返回转写的文字 |
 | `GET` | `/api/public/tree` | 访客可见的目录树 |
 | `GET` | `/api/public/nodes/{id}` | 访客查看单个节点 |
 | `GET` | `/api/share/{token}` | 通过分享链接获取目录树 |

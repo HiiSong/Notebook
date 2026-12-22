@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 
 from .db import engine, init_db
 from .models import Node
-from .routers import admin, auth, public
+from .routers import admin, auth, public, transcribe
 
 DEFAULT_MODULES = [
     ("日记", "private"),
@@ -63,3 +63,4 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(public.router)
+app.include_router(transcribe.router)

@@ -1,6 +1,6 @@
-import MDEditor from '@uiw/react-md-editor'
+import MDEditor, { type RefMDEditor } from '@uiw/react-md-editor'
 import { Check, Copy, ExternalLink, FilePlus, FolderPlus, RefreshCw } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { api, type NodePatch } from '../../api'
 import Breadcrumb from '../../components/Breadcrumb'
@@ -9,12 +9,16 @@ import EmptyState from '../../components/EmptyState'
 import IconButton from '../../components/IconButton'
 import { VISIBILITY } from '../../components/icons'
 import VisibilityPicker from '../../components/VisibilityPicker'
+import VoiceInput from '../../components/VoiceInput'
+import { editorCommands, markdownComponents } from '../../components/mindmap'
 import { ancestorIds, childrenMap, visibilitySource } from '../../tree'
 import type { AdminNode, Visibility } from '../../types'
 import { cls } from '../../utils'
 import { adminLink, type AdminContext } from './AdminLayout'
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
+
+const PREVIEW_OPTIONS = { components: markdownComponents }
 
 const SAVE_LABELS: Record<SaveState, string> = {
   saved: '已保存',
@@ -36,6 +40,9 @@ export default function AdminNodePage() {
   const titleRef = useRef<HTMLInputElement>(null)
   const pending = useRef<{ id: number; patch: NodePatch } | null>(null)
   const timer = useRef<number | undefined>(undefined)
+  const editorRef = useRef<RefMDEditor>(null)
+  const caret = useRef<{ start: number; end: number } | null>(null)
+  const pendingCaret = useRef<number | null>(null)
 
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current)
@@ -64,6 +71,7 @@ export default function AdminNodePage() {
     let cancelled = false
     setNode(null)
     setError('')
+    caret.current = null
     api
       .adminNode(nodeId)
       .then((n) => {
@@ -87,6 +95,38 @@ export default function AdminNodePage() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [])
+
+  useLayoutEffect(() => {
+    const pos = pendingCaret.current
+    if (pos === null) return
+    pendingCaret.current = null
+    const textarea = editorRef.current?.textarea
+    textarea?.focus()
+    textarea?.setSelectionRange(pos, pos)
+  }, [content])
+
+  /** Inserts dictated text at the caret, or as a new paragraph if the note was never focused. */
+  const insertText = (text: string) => {
+    const textarea = editorRef.current?.textarea
+    const current = textarea?.value ?? content
+    const sel =
+      textarea && document.activeElement === textarea
+        ? { start: textarea.selectionStart, end: textarea.selectionEnd }
+        : caret.current
+    let next: string
+    let pos: number
+    if (sel) {
+      next = current.slice(0, sel.start) + text + current.slice(sel.end)
+      pos = sel.start + text.length
+    } else {
+      next = current + (current && !current.endsWith('\n') ? '\n\n' : '') + text
+      pos = next.length
+    }
+    caret.current = { start: pos, end: pos }
+    pendingCaret.current = pos
+    setContent(next)
+    queue({ content: next })
+  }
 
   const fresh = (location.state as { fresh?: boolean } | null)?.fresh
   useEffect(() => {
@@ -171,6 +211,7 @@ export default function AdminNodePage() {
       {isNote ? (
         <div className="md-wrap" data-color-mode="light">
           <MDEditor
+            ref={editorRef}
             value={content}
             onChange={(v) => {
               const next = v ?? ''
@@ -179,9 +220,17 @@ export default function AdminNodePage() {
             }}
             height="100%"
             preview="live"
+            commands={editorCommands}
+            previewOptions={PREVIEW_OPTIONS}
             visibleDragbar={false}
-            textareaProps={{ placeholder: '开始写作…（支持 Markdown）' }}
+            textareaProps={{
+              placeholder: '开始写作…（支持 Markdown）',
+              onBlur: (e) => {
+                caret.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd }
+              },
+            }}
           />
+          <VoiceInput key={node.id} onText={insertText} />
         </div>
       ) : (
         <div className="container-view">

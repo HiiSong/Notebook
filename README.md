@@ -8,6 +8,8 @@ A simple personal notebook web app for journals, reflections, plans and tech blo
 
 - **Modules**: Four modules come by default: Journal (日记), Reflections (心得), Plans (规划) and Tech Blog (技术博客). You can add more. Each module holds folders and notes nested to any depth, and you can drag items to move them.
 - **Markdown editing**: Write on the left with a live preview on the right; changes are saved automatically. New notes in the Journal module are titled with today's date.
+- **Mind maps**: Write a Markdown outline (headings or lists) inside a ```` ```markmap ```` code block, and that part renders as a mind map in the preview and on public pages; the rest of the note renders as usual. The mind map button at the right end of the toolbar inserts a template, or turns the selected outline into a mind map.
+- **Voice input**: Click the microphone in the bottom-right corner of the writing pane to record, then ✓ to finish or ✕ to cancel. The recording is transcribed by OpenAI and inserted at the cursor, or appended as a new paragraph if you haven't clicked into the note yet. Requires `OPENAI_API_KEY`.
 - **Visibility**:
   - **Private**: Only you can see it, after logging in.
   - **Link only**: Hidden from the public pages; anyone with the share link can view it. Sharing a folder also shares the items inside it that inherit its setting.
@@ -20,6 +22,7 @@ A simple personal notebook web app for journals, reflections, plans and tech blo
 - Frontend: React 19, Vite, TypeScript, React Router, with `@uiw/react-md-editor` as the editor
 - Backend: FastAPI, SQLModel
 - Database: SQLite, a single file
+- Speech-to-text: OpenAI transcription API, `gpt-transcribe` by default
 
 ## Getting started
 
@@ -61,14 +64,23 @@ The default admin password is `admin`. Change it before real use (see Configurat
 
 ## Configuration
 
-Both settings are read from environment variables:
+All settings are read from environment variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `NOTEBOOK_PASSWORD` | `admin` | Admin login password |
 | `NOTEBOOK_SECRET` | Generated and stored in `backend/data/.secret` | Key used to sign the login cookie; changing it logs out existing sessions |
+| `OPENAI_API_KEY` | None | Required for voice input. Without it everything else works, and voice input reports that it isn't configured |
+| `NOTEBOOK_TRANSCRIBE_MODEL` | `gpt-transcribe` | OpenAI model used for transcription |
 
-For example:
+The recommended place for them is `backend/.env`, which the backend loads on start (via `python-dotenv`, so it works whether you use `./dev.sh` or run `uvicorn` directly). The file is git-ignored:
+
+```bash
+cp backend/.env.example backend/.env
+# then edit backend/.env and fill in OPENAI_API_KEY
+```
+
+Restart `./dev.sh` after editing `backend/.env`. For a one-off setting, you can also prefix the command; values set this way take precedence over `backend/.env`:
 
 ```bash
 NOTEBOOK_PASSWORD=your-password ./dev.sh
@@ -87,6 +99,7 @@ notebook/
 ├── dev.sh                      # Starts backend and frontend together
 ├── backend/
 │   ├── requirements.txt
+│   ├── .env.example            # Local settings template; copy to .env (.env is not in git)
 │   ├── data/                   # SQLite database and signing key (not in git)
 │   └── app/
 │       ├── main.py             # FastAPI entry, CORS, seed data
@@ -98,6 +111,7 @@ notebook/
 │       └── routers/
 │           ├── auth.py         # /api/auth/*: login, logout, login status
 │           ├── admin.py        # /api/admin/*, login required
+│           ├── transcribe.py   # /api/admin/transcribe: speech to text
 │           └── public.py       # /api/public/* and /api/share/*
 └── frontend/
     ├── vite.config.ts          # Proxies /api to the backend in development
@@ -105,7 +119,7 @@ notebook/
         ├── App.tsx             # Routes
         ├── api.ts              # API client
         ├── tree.ts             # Tree helpers
-        ├── components/         # Tree, Markdown renderer, visibility picker, etc.
+        ├── components/         # Tree, Markdown renderer, visibility picker, voice input button, etc.
         └── pages/
             ├── Reader.tsx      # Read-only view shared by public and share pages
             └── admin/          # Login, admin layout, editor
@@ -124,6 +138,7 @@ notebook/
 | `PATCH` | `/api/admin/nodes/{id}` | Update title, content, visibility or parent |
 | `DELETE` | `/api/admin/nodes/{id}` | Delete a node and everything under it |
 | `POST` | `/api/admin/nodes/{id}/share/reset` | Reset the share link |
+| `POST` | `/api/admin/transcribe` | Upload a recording (form field `file`) and get the transcribed text |
 | `GET` | `/api/public/tree` | Tree visible to visitors |
 | `GET` | `/api/public/nodes/{id}` | A single node, as a visitor |
 | `GET` | `/api/share/{token}` | Tree reachable through a share link |
